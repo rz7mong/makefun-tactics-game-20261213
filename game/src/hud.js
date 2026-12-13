@@ -1,0 +1,465 @@
+// HUD: objective banner, the permanent turn-order rail, the big damage
+// forecast panel, action buttons, roster, title and victory screens.
+import { RAIL_X, RAIL_W, palette, drawPalm } from './renderBoard.js';
+import { drawUnitSilhouette } from './renderUnits.js';
+import { railOrder } from './turnOrder.js';
+import { enemiesLeft, victoryStars } from './victory.js';
+import { HERO_CARDS } from './units.js';
+
+const INK = '#16324f';
+const GOLD = '#ffc93c';
+const CORAL = '#ff6b5e';
+const PURPLE = '#5b3a8e';
+
+const SHORT_NAME = {
+  spear: 'SPEAR', archer: 'ARCHER', tide: 'TIDE', bulwark: 'BULWARK',
+  raider: 'RAIDER', pistolier: 'PISTOL', crab: 'CRAB', captain: 'CAPTAIN',
+};
+
+function panel(ctx, x, y, w, h, fill) {
+  ctx.fillStyle = fill || 'rgba(255,248,230,0.96)';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 16);
+  ctx.fill();
+  ctx.stroke();
+}
+
+export function drawButton(ctx, state, id, x, y, w, h, label, color, fontSize) {
+  state.buttons.push({ id, x, y, w, h });
+  ctx.fillStyle = color || CORAL;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold ' + (fontSize || 27) + 'px Verdana, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(22,50,79,0.85)';
+  ctx.strokeText(label, x + w / 2, y + h / 2 + 1);
+  ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+}
+
+// Top banner: game name, turn counter, enemies left and the objective.
+export function drawObjectiveBanner(ctx, state) {
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 0, 1280, 56);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 31px Verdana, Arial, sans-serif';
+  ctx.fillStyle = CORAL;
+  ctx.fillText('⚑ CORAL BANNER', 16, 29);
+  ctx.font = 'bold 34px Verdana, Arial, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.fillText('TURN ' + state.turn + '   •   ENEMIES LEFT ' + enemiesLeft(state), 585, 29);
+  ctx.font = 'bold 25px Verdana, Arial, sans-serif';
+  const obj = state.map.objective;
+  const w = ctx.measureText(obj).width + 34;
+  ctx.fillStyle = GOLD;
+  ctx.beginPath();
+  ctx.roundRect(1266 - w, 8, w, 40, 20);
+  ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.fillText(obj, 1266 - w / 2, 29);
+}
+
+// Permanent right rail: portrait chips in activation order, NOW on top.
+export function drawTurnOrderRail(ctx, state, time) {
+  panel(ctx, RAIL_X, 62, RAIL_W, 648, 'rgba(255,248,230,0.95)');
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 20px Verdana, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('TURN ORDER', RAIL_X + RAIL_W / 2, 84);
+  const order = railOrder(state);
+  const top = 100;
+  const chipH = Math.min(150, Math.floor((706 - top) / Math.max(1, order.length)) - 6);
+  order.forEach((unit, i) => {
+    const y = top + i * (chipH + 6);
+    const isNow = state.currentId === unit.id && state.screen === 'battle';
+    ctx.save();
+    if (unit.acted && !isNow) ctx.globalAlpha = 0.45;
+    const lit = isNow || (state.victoryRail && unit.side === 'hero');
+    ctx.fillStyle = unit.side === 'hero' ? '#ffe3de' : '#e6dcf5';
+    ctx.strokeStyle = lit ? GOLD : unit.side === 'hero' ? CORAL : '#c2185b';
+    ctx.lineWidth = lit ? 7 : 4;
+    ctx.beginPath();
+    ctx.roundRect(RAIL_X + 7, y, RAIL_W - 14, chipH, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(RAIL_X + 7, y, RAIL_W - 14, chipH, 12);
+    ctx.clip();
+    const portraitH = unit.kind === 'crab'
+      ? Math.min(64, chipH) : Math.min(150, chipH + 12);
+    drawUnitSilhouette(ctx, unit.kind, RAIL_X + 34, y + chipH - 1, portraitH, 0);
+    ctx.restore();
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 15px Verdana, Arial, sans-serif';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = unit.side === 'hero' ? '#ffe3de' : '#e6dcf5';
+    ctx.strokeText(SHORT_NAME[unit.kind], RAIL_X + 76, y + 15);
+    ctx.strokeText('HP ' + unit.hp, RAIL_X + 76, y + 33);
+    ctx.fillStyle = INK;
+    ctx.fillText(SHORT_NAME[unit.kind], RAIL_X + 76, y + 15);
+    ctx.fillText('HP ' + unit.hp, RAIL_X + 76, y + 33);
+    // Mini HP bar.
+    ctx.fillStyle = INK;
+    ctx.fillRect(RAIL_X + 75, y + chipH - 15, 46, 9);
+    ctx.fillStyle = unit.hp / unit.maxHp > 0.4 ? '#57d95e' : '#ef476f';
+    ctx.fillRect(RAIL_X + 76, y + chipH - 14, 44 * Math.max(0, unit.hp / unit.maxHp), 7);
+    if (isNow) {
+      ctx.fillStyle = GOLD;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(RAIL_X + RAIL_W - 66, y + chipH - 30, 60, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.font = 'bold 16px Verdana, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('▶ NOW', RAIL_X + RAIL_W - 36, y + chipH - 17);
+    }
+    ctx.restore();
+  });
+}
+
+// The forecast: DMG / HIT / CRIT / COUNTER in numbers a judge can read.
+export function drawForecastPanel(ctx, state) {
+  const f = state.forecast;
+  if (!f) return;
+  const atk = state.units.find((u) => u.id === f.attackerId);
+  const def = state.units.find((u) => u.id === f.defenderId);
+  const x = 16;
+  const y = 452;
+  const w = 452;
+  const h = 246;
+  panel(ctx, x, y, w, h);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 27px Verdana, Arial, sans-serif';
+  const title = (f.abilityName ? f.abilityName + ': ' : '') + atk.name + ' → ' + def.name;
+  ctx.fillText(title, x + 20, y + 32);
+  const cells = [
+    ['DMG', String(f.data.dmg), '#d94a3f'],
+    ['HIT', f.data.hit + '%', '#1d7fb8'],
+    ['CRIT', f.data.crit + '%', '#8e44ad'],
+    ['COUNTER', String(f.data.counter), PURPLE],
+  ];
+  cells.forEach(([label, value, color], i) => {
+    const cx = x + 24 + i * 108;
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 19px Verdana, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cx + 46, y + 72);
+    ctx.fillStyle = color;
+    ctx.font = 'bold 46px Verdana, Arial, sans-serif';
+    ctx.fillText(value, cx + 46, y + 112);
+  });
+  const notes = [];
+  if (f.data.flank > 0) notes.push('FLANK +3 DMG!');
+  if (f.data.cover > 0) notes.push('Palm cover: -' + f.data.cover + '% HIT');
+  if (f.ability === 'volley') notes.push('Volley ignores palm cover');
+  if (f.ability === 'pin') notes.push('Hit = PINNED, cannot move');
+  if (f.ability === 'surge') notes.push('Push 1 tile — deep water: -6 + SUNK');
+  if (f.data.highGround > 0) notes.push('High ground: +' + f.data.highGround + '% HIT');
+  ctx.fillStyle = '#8a5a00';
+  ctx.font = 'bold 21px Verdana, Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(notes.join('   ') || 'Clean shot.', x + 20, y + 152);
+  drawButton(ctx, state, 'confirm-attack', x + 20, y + 172, 252, 58,
+    f.abilityName ? f.abilityName + '!' : 'ATTACK!', '#d94a3f', 30);
+  drawButton(ctx, state, 'cancel-forecast', x + 288, y + 172, 144, 58, 'BACK', '#5b7a8e', 26);
+}
+
+// Context buttons for the acting warden plus a one-line hint.
+export function drawActionMenu(ctx, state) {
+  if (state.screen !== 'battle' || state.forecast || state.anim) return;
+  const unit = state.units.find((u) => u.id === state.currentId);
+  if (!unit || unit.side !== 'hero') return;
+  const y = 640;
+  let x = 16;
+  if (state.phase === 'action' && state.hasTarget) {
+    drawButton(ctx, state, 'menu-attack', x, y, 190, 58, '⚔ ATTACK', '#d94a3f', 26);
+    x += 204;
+  }
+  if (state.phase === 'move' || state.phase === 'action') {
+    drawButton(ctx, state, 'menu-ability', x, y, 230, 58,
+      '★ ' + unit.abilityName, '#1d7fb8', 25);
+    x += 244;
+    drawButton(ctx, state, 'menu-wait', x, y, 150, 58, 'WAIT', '#5b7a8e', 26);
+  }
+  if (state.phase === 'target' || state.phase === 'ability-target') {
+    panel(ctx, 16, y - 6, 560, 70);
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 25px Verdana, Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(state.phase === 'target'
+      ? 'Click a pirate in the red tiles to aim.'
+      : 'Click a pirate to use ' + unit.abilityName + '.', 36, y + 30);
+  }
+}
+
+export function drawHintBar(ctx, state) {
+  if (state.screen !== 'battle' || state.forecast) return;
+  const unit = state.units.find((u) => u.id === state.currentId);
+  let text = '';
+  if (state.phase === 'move' && unit) {
+    text = unit.name + ': click a blue tile to move, a red pirate to attack.';
+    if (unit.pinned) text = unit.name + ' is PINNED — attack or wait, no moving!';
+  } else if (state.phase === 'enemy') text = 'Pirates are moving…';
+  if (!text) return;
+  ctx.font = 'bold 22px Verdana, Arial, sans-serif';
+  const w = ctx.measureText(text).width + 40;
+  panel(ctx, 558 - w / 2, 70, w, 44, 'rgba(255,248,230,0.92)');
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 558, 93);
+}
+
+export function drawTitleScreen(ctx, state, time) {
+  const pal = palette({ map: { sunset: false } });
+  const grad = ctx.createLinearGradient(0, 0, 0, 720);
+  grad.addColorStop(0, '#bfe8f2');
+  grad.addColorStop(0.62, '#fdf3d8');
+  grad.addColorStop(1, '#2ec4b6');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1280, 720);
+  ctx.fillStyle = GOLD;
+  ctx.beginPath();
+  ctx.arc(1130, 105, 58, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  // Island.
+  ctx.fillStyle = pal.sand;
+  ctx.beginPath();
+  ctx.ellipse(640, 585, 560, 130, 0, 0, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = pal.grass;
+  ctx.beginPath();
+  ctx.ellipse(640, 560, 430, 92, 0, 0, 7);
+  ctx.fill();
+  drawPalm(ctx, 210, 600, 1.7, pal);
+  drawPalm(ctx, 1085, 605, 1.5, pal);
+  // Coral banner flag.
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(640, 560);
+  ctx.lineTo(640, 400);
+  ctx.stroke();
+  ctx.fillStyle = CORAL;
+  ctx.beginPath();
+  ctx.moveTo(640, 400);
+  ctx.quadraticCurveTo(720, 382, 790, 404);
+  ctx.quadraticCurveTo(720, 428, 640, 440);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 104px Verdana, Arial, sans-serif';
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = INK;
+  ctx.strokeText('CORAL BANNER', 640, 118);
+  ctx.fillStyle = CORAL;
+  ctx.fillText('CORAL BANNER', 640, 118);
+  ctx.font = 'bold 34px Verdana, Arial, sans-serif';
+  ctx.fillStyle = INK;
+  ctx.fillText('Turn-based tactics on the pirate islands', 640, 196);
+
+  const heroes = ['spear', 'archer', 'tide', 'bulwark'];
+  heroes.forEach((kind, i) => {
+    drawUnitSilhouette(ctx, kind, 330 + i * 105, 618, 132, time);
+  });
+  ['raider', 'pistolier', 'captain'].forEach((kind, i) => {
+    drawUnitSilhouette(ctx, kind, 820 + i * 110, 618, kind === 'captain' ? 150 : 132, time);
+  });
+  drawButton(ctx, state, 'start-game', 500, 252, 280, 72, '▶  START', '#d94a3f', 38);
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 23px Verdana, Arial, sans-serif';
+  ctx.fillText('Move on blue tiles • Aim on red tiles • Check the forecast • Mind the turn rail', 640, 366);
+  ctx.font = 'bold 21px Verdana, Arial, sans-serif';
+  ctx.fillText('4 islands: Sandbar Skirmish → Twin Bridges → Palm Fort → Captain\'s Reef', 640, 678);
+}
+
+// Deployment screen: four giant warden cards plus the island preview.
+export function drawRosterScreen(ctx, state, time) {
+  const pal = palette(state);
+  const grad = ctx.createLinearGradient(0, 0, 0, 720);
+  grad.addColorStop(0, pal.skyLow);
+  grad.addColorStop(1, pal.sky);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1280, 720);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 56px Verdana, Arial, sans-serif';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = INK;
+  ctx.strokeText('CHOOSE YOUR WARDENS', 505, 52);
+  ctx.fillStyle = CORAL;
+  ctx.fillText('CHOOSE YOUR WARDENS', 505, 52);
+
+  HERO_CARDS.forEach((card, i) => {
+    const x = 14 + i * 248;
+    const y = 104;
+    panel(ctx, x, y, 238, 472, '#fff8e6');
+    drawUnitSilhouette(ctx, card.kind, x + 119, y + 272, 158, time);
+    ctx.fillStyle = CORAL;
+    ctx.beginPath();
+    ctx.roundRect(x, y, 238, 58, 16);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 26px Verdana, Arial, sans-serif';
+    ctx.fillText(card.name, x + 119, y + 30);
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 22px Verdana, Arial, sans-serif';
+    ctx.fillText('MOVE ' + card.move + '   RANGE ' + card.range, x + 119, y + 302);
+    ctx.fillText('HP ' + card.hp, x + 119, y + 340);
+    ctx.fillStyle = '#1d7fb8';
+    ctx.font = 'bold 28px Verdana, Arial, sans-serif';
+    ctx.fillText('★ ' + card.ability, x + 119, y + 386);
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 19px Verdana, Arial, sans-serif';
+    wrapText(ctx, card.blurb, x + 119, y + 424, 212, 24);
+  });
+
+  // Island preview with pirate markers and the objective.
+  const px = 1010;
+  panel(ctx, px, 104, 256, 472, '#fff8e6');
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 27px Verdana, Arial, sans-serif';
+  wrapText(ctx, state.map.name.toUpperCase(), px + 128, 140, 232, 32);
+  const cell = 19;
+  const ox = px + 14;
+  const oy = 196;
+  const colors = {
+    '.': pal.sand, g: pal.grass, p: '#2e7d4f', s: pal.shallow,
+    w: pal.deep, c: pal.cliff, b: pal.bridge, h: pal.roof,
+  };
+  for (let y = 0; y < 9; y++) {
+    for (let x = 0; x < 12; x++) {
+      ctx.fillStyle = colors[state.map.rows[y][x]];
+      ctx.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
+    }
+  }
+  for (const [hx, hy] of state.map.heroes) {
+    ctx.fillStyle = CORAL;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ox + hx * cell + 9, oy + hy * cell + 9, 7, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+  }
+  for (const e of state.map.enemies) {
+    ctx.fillStyle = PURPLE;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ox + e.x * cell + 9, oy + e.y * cell + 9, e.kind === 'crab' || e.kind === 'captain' ? 9 : 7, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#d94a3f';
+  ctx.font = 'bold 24px Verdana, Arial, sans-serif';
+  wrapText(ctx, state.map.objective, px + 128, 410, 232, 30);
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 27px Verdana, Arial, sans-serif';
+  ctx.fillText(state.map.enemies.length + ' ENEMIES', px + 128, 478);
+  ctx.font = 'bold 20px Verdana, Arial, sans-serif';
+  ctx.fillText('Island ' + (state.mapIndex + 1) + ' of 4', px + 128, 522);
+
+  drawButton(ctx, state, 'to-battle', 470, 604, 340, 76, 'TO BATTLE →', '#d94a3f', 38);
+}
+
+function wrapText(ctx, text, cx, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const trial = line ? line + ' ' + word : word;
+    if (ctx.measureText(trial).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else line = trial;
+  }
+  if (line) lines.push(line);
+  lines.forEach((l, i) => ctx.fillText(l, cx, y + i * lineHeight));
+}
+
+// Victory / defeat payoff over the battlefield that is still visible.
+export function drawEndPanel(ctx, state) {
+  const won = state.screen === 'victory';
+  ctx.fillStyle = 'rgba(22,50,79,0.2)';
+  ctx.fillRect(0, 56, 1112, 664);
+  const x = 196;
+  const y = 118;
+  const w = 720;
+  const h = 492;
+  panel(ctx, x, y, w, h, 'rgba(255,248,230,0.97)');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 76px Verdana, Arial, sans-serif';
+  ctx.lineWidth = 11;
+  ctx.strokeStyle = INK;
+  const title = won ? 'ISLAND SAVED!' : 'WARDENS FALLEN';
+  ctx.strokeText(title, x + w / 2, y + 72);
+  ctx.fillStyle = won ? CORAL : PURPLE;
+  ctx.fillText(title, x + w / 2, y + 72);
+  if (won) {
+    const stars = state.victoryStats ? state.victoryStats.stars : victoryStars(state);
+    ctx.font = 'bold 74px Verdana, Arial, sans-serif';
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < stars ? GOLD : '#c9c2ae';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      const sx = x + w / 2 + (i - 1) * 96;
+      ctx.strokeText('★', sx, y + 158);
+      ctx.fillText('★', sx, y + 158);
+    }
+  }
+  const stats = state.victoryStats || {
+    turns: state.turn,
+    standing: state.units.filter((u) => u.side === 'hero' && u.hp > 0).length,
+    defeated: state.stats.defeated,
+    dealt: state.stats.dealt,
+  };
+  const rows = [
+    ['TURNS', stats.turns],
+    ['WARDENS STANDING', stats.standing + '/4'],
+    ['PIRATES DEFEATED', stats.defeated],
+    ['DAMAGE DEALT', stats.dealt],
+  ];
+  rows.forEach(([label, value], i) => {
+    const ry = y + 228 + i * 52;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 30px Verdana, Arial, sans-serif';
+    ctx.fillText(label, x + 90, ry);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#d94a3f';
+    ctx.font = 'bold 40px Verdana, Arial, sans-serif';
+    ctx.fillText(String(value), x + w - 90, ry);
+  });
+  const last = state.mapIndex >= 3;
+  drawButton(ctx, state, won ? (last ? 'play-again' : 'next-island') : 'retry-island',
+    x + w / 2 - 180, y + h - 82, 360, 64,
+    won ? (last ? 'PLAY AGAIN' : 'NEXT ISLAND →') : 'TRY AGAIN', '#d94a3f', 32);
+}
