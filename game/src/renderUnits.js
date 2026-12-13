@@ -49,7 +49,7 @@ function head(ctx, cx, cy, r, skin) {
 // One class silhouette centred at cx with feet on feetY, h pixels tall.
 export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
   const u = h / 100;
-  ctx.__lw = Math.max(2.5, 4.4 * u);
+  ctx.__lw = Math.max(4, 8.2 * u);
   const bob = time ? Math.sin(time * 2.4 + cx * 0.05) * 2.2 * u : 0;
   const top = feetY - h + bob;
 
@@ -66,9 +66,11 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
   const main = hero ? CORAL : PURPLE;
   const dark = hero ? CORAL_DARK : PURPLE_DARK;
 
-  // Legs and boots.
-  limb(ctx, cx - 9 * u, feetY - 26 * u, cx - 13 * u, feetY - 2 * u, 11 * u, dark);
-  limb(ctx, cx + 9 * u, feetY - 26 * u, cx + 14 * u, feetY - 2 * u, 11 * u, dark);
+  // Legs and boots: cream for wardens, near-black for pirates, so each
+  // side reads as one colour block (coral+cream vs purple+black).
+  const legColor = hero ? CREAM : '#241533';
+  limb(ctx, cx - 9 * u, feetY - 26 * u, cx - 13 * u, feetY - 2 * u, 12 * u, legColor);
+  limb(ctx, cx + 9 * u, feetY - 26 * u, cx + 14 * u, feetY - 2 * u, 12 * u, legColor);
   shape(ctx, INK, () => ctx.rect(cx - 22 * u, feetY - 7 * u, 17 * u, 7 * u));
   shape(ctx, INK, () => ctx.rect(cx + 6 * u, feetY - 7 * u, 17 * u, 7 * u));
 
@@ -120,7 +122,7 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
     });
   } else if (kind === 'archer') {
     // Hood plus a giant bow arcing over the head.
-    shape(ctx, '#2e7d4f', () => ctx.arc(cx, top + 15 * u, 16.5 * u, Math.PI * 0.95, Math.PI * 2.05));
+    shape(ctx, CORAL_DARK, () => ctx.arc(cx, top + 15 * u, 16.5 * u, Math.PI * 0.95, Math.PI * 2.05));
     shape(ctx, CORAL, () => {
       ctx.moveTo(cx - 15 * u, top + 22 * u);
       ctx.lineTo(cx + 15 * u, top + 22 * u);
@@ -174,7 +176,7 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
   } else if (kind === 'raider') {
     shape(ctx, PURPLE_DARK, () => ctx.rect(cx - 16 * u, top + 2 * u, 32 * u, 12 * u));
     shape(ctx, GOLD, () => ctx.arc(cx + 16 * u, top + 8 * u, 5 * u, 0, 7));
-    ctx.strokeStyle = CREAM;
+    ctx.strokeStyle = '#241533';
     ctx.lineWidth = 6 * u;
     for (const yy of [44, 54]) {
       ctx.beginPath();
@@ -304,14 +306,14 @@ function drawCrab(ctx, cx, feetY, u, bob) {
 }
 
 export function unitHeight(unit) {
-  if (unit.kind === 'crab') return 104;
-  if (unit.kind === 'captain') return 116;
-  if (unit.kind === 'bulwark') return 96;
-  return 92;
+  if (unit.kind === 'crab') return 132;
+  if (unit.kind === 'captain') return 142;
+  if (unit.kind === 'bulwark') return 124;
+  return 118;
 }
 
 export function drawHealthBar(ctx, unit, cx, topY) {
-  const w = unit.kind === 'crab' ? 84 : 66;
+  const w = unit.kind === 'crab' ? 98 : 78;
   const h = 13;
   const x = cx - w / 2;
   ctx.fillStyle = INK;

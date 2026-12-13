@@ -42,8 +42,8 @@ export function stageCoverShot(state, helpers) {
   place(tide, 2, 4, 16);
   place(pistolier, 6, 2, 18);
   place(raiders[0], 7, 3, 14);
-  place(raiders[1], 8, 6, 18);
-  place(raiders[2], 9, 1, 11);
+  place(raiders[1], 9, 5, 18);
+  place(raiders[2], 10, 3, 11);
   spear.facing = { x: 1, y: 0 };
   bulwark.facing = { x: 1, y: 0 };
   state.turn = 4;

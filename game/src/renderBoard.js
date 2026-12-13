@@ -243,8 +243,8 @@ export function drawRangeOverlay(ctx, state) {
       if (state.moveTiles && state.moveTiles.has(key)) continue;
       const [x, y] = key.split(',').map(Number);
       const r = tileRect(x, y);
-      ctx.fillStyle = 'rgba(239,71,111,0.42)';
-      ctx.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+      ctx.fillStyle = 'rgba(239,71,111,0.30)';
+      ctx.fillRect(r.x + 7, r.y + 7, r.w - 14, r.h - 14);
       ctx.strokeStyle = 'rgba(200,20,70,0.95)';
       ctx.lineWidth = 6;
       ctx.strokeRect(r.x + 5, r.y + 5, r.w - 10, r.h - 10);
@@ -254,8 +254,8 @@ export function drawRangeOverlay(ctx, state) {
     for (const t of state.moveTiles.values()) {
       if (t.cost === 0) continue;
       const r = tileRect(t.x, t.y);
-      ctx.fillStyle = 'rgba(58,134,255,0.45)';
-      ctx.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+      ctx.fillStyle = 'rgba(58,134,255,0.32)';
+      ctx.fillRect(r.x + 6, r.y + 6, r.w - 12, r.h - 12);
       ctx.strokeStyle = 'rgba(20,80,200,0.95)';
       ctx.lineWidth = 5;
       ctx.strokeRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
