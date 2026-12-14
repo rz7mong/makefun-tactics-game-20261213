@@ -11,13 +11,15 @@ import { resolveAttack } from './combat.js';
 import { pinEnemy, volleyOverCover, surgePushIntoWater, shieldWall, crabSplash } from './abilities.js';
 import { planEnemyTurn } from './enemyAi.js';
 import { checkVictory, checkDefeat, victoryStars } from './victory.js';
+import { bannerChargeReady, rallyWardens } from './bannerCharge.js';
 import {
-  drawIslandGrid, drawRangeOverlay, drawAimArrow, tileCenter,
+  drawIslandGrid, drawRangeOverlay, drawTerrainTags, drawAimArrow, tileCenter,
 } from './renderBoard.js';
 import { drawUnits, drawDamageNumbers, drawEffects } from './renderUnits.js';
 import {
-  drawObjectiveBanner, drawTurnOrderRail, drawForecastPanel, drawActionMenu,
-  drawHintBar, drawTitleScreen, drawRosterScreen, drawEndPanel,
+  drawObjectiveBanner, drawBannerChargeMeter, drawTurnOrderRail,
+  drawForecastPanel, drawActionMenu, drawHintBar, drawTitleScreen,
+  drawRosterScreen, drawEndPanel,
 } from './hud.js';
 import { attachInput, pixelToTile, keyboardCursor, confirmAction } from './input.js';
 import * as sfx from './sound.js';
@@ -44,6 +46,7 @@ const state = {
   forecast: null, floaters: [], effects: [], buttons: [], timers: [],
   anim: null, cursor: { x: 1, y: 4 }, stats: { dealt: 0, defeated: 0 },
   victoryStats: null, victoryRail: false, hasTarget: false, moved: false,
+  bannerCharge: 0,
   frozen: false, auto: params.get('test') === 'auto',
   rng: params.has('seed') ? seededRng(Number(params.get('seed'))) : Math.random,
   time: 0,
@@ -55,6 +58,7 @@ export function startMap(index) {
   state.grid = makeGrid(state.map);
   state.units = makeHeroes(state.map.heroes).concat(makePirates(state.map.enemies));
   state.turn = 1;
+  state.bannerCharge = 0;
   state.stats = { dealt: 0, defeated: 0 };
   state.floaters = [];
   state.effects = [];
@@ -148,12 +152,15 @@ function finishMap() {
   state.currentId = null;
   state.moveTiles = null;
   state.attackTiles = null;
+  const standingNow = livingUnits(state.units, 'hero').length;
   state.victoryStats = {
     stars: won ? victoryStars(state) : 0,
     turns: state.turn,
-    standing: livingUnits(state.units, 'hero').length,
+    standing: standingNow,
     defeated: state.stats.defeated,
     dealt: state.stats.dealt,
+    gold: won ? state.stats.defeated * 10 + standingNow * 10 + 20 : 0,
+    nextName: state.mapIndex < MAPS.length - 1 ? MAPS[state.mapIndex + 1].name : null,
   };
   state.screen = won ? 'victory' : 'defeat';
   state.victoryRail = won;
@@ -278,6 +285,19 @@ function executeAttack(attacker, defender, ability) {
   after(wait, endActivation);
 }
 
+// Spend a full Banner Charge: heal + cleanse every warden, end the turn.
+function executeRally(unit) {
+  if (!bannerChargeReady(state)) return;
+  state.phase = 'anim';
+  state.forecast = null;
+  state.moveTiles = null;
+  state.attackTiles = null;
+  const wait = playEvents(rallyWardens(state), unit);
+  sfx.playHeal();
+  addFloater('RALLY! +4 HP ALL WARDENS', unit, '#ffc93c', 42, -64);
+  after(wait, endActivation);
+}
+
 function enemyTurn(pirate) {
   if (pirate.hp <= 0 || state.screen !== 'battle') return endActivation();
   const plan = planEnemyTurn(state, pirate);
@@ -293,6 +313,9 @@ function enemyTurn(pirate) {
 
 // Headless autoplay: wardens use the same scoring shape as the pirates.
 function autoHeroTurn(hero) {
+  const hurt = livingUnits(state.units, 'hero')
+    .some((h) => h.hp <= h.maxHp - 4 || h.pinned || h.sunk);
+  if (bannerChargeReady(state) && hurt) return executeRally(hero);
   const pirates = livingUnits(state.units, 'pirate');
   if (!pirates.length) return endActivation();
   const reach = reachableTiles(state, hero);
@@ -438,6 +461,9 @@ function handleButton(id) {
       state.attackTiles = attackRangeTiles(state, unit, unit);
       sfx.playSelect();
     }
+  } else if (id === 'menu-rally') {
+    if (unit.side === 'hero'
+      && (state.phase === 'move' || state.phase === 'action')) executeRally(unit);
   } else if (id === 'menu-wait') {
     endActivation();
   } else if (id === 'confirm-attack' && state.forecast) {
@@ -509,6 +535,10 @@ function handleKey(key) {
       const next = targets[(idx + 1) % targets.length];
       state.cursor = { x: next.x, y: next.y };
     }
+    return;
+  }
+  if (key === 'r' || key === 'R') {
+    handleButton('menu-rally');
     return;
   }
   if (key === 'Enter' || key === ' ') {
@@ -599,6 +629,7 @@ function render() {
   }
   drawUnits(ctx, state, time);
   drawEffects(ctx, state);
+  drawTerrainTags(ctx, state);
   if (state.forecast) {
     const atk = unitById(state, state.forecast.attackerId);
     const def = unitById(state, state.forecast.defenderId);
@@ -606,6 +637,7 @@ function render() {
   }
   drawDamageNumbers(ctx, state);
   drawObjectiveBanner(ctx, state);
+  drawBannerChargeMeter(ctx, state);
   drawTurnOrderRail(ctx, state, time);
   drawHintBar(ctx, state);
   drawActionMenu(ctx, state);

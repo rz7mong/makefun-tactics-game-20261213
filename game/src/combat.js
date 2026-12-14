@@ -1,6 +1,7 @@
 // Attack resolution. Every miss carries its reason, so the floating
 // label can always say why the shot went wide.
 import { forecastDamage } from './damageForecast.js';
+import { gainBannerCharge, BANNER_GAIN } from './bannerCharge.js';
 
 // Why a roll missed, in the words the player sees.
 export function explainMiss(forecast, roll) {
@@ -34,7 +35,16 @@ export function resolveAttack(state, attacker, defender, options) {
     const crit = Math.floor(rng() * 100) < forecast.crit;
     const dmg = crit ? forecast.critDmg : forecast.dmg;
     defender.hp = Math.max(0, defender.hp - dmg);
-    if (attacker.side === 'hero') state.stats.dealt += dmg;
+    if (attacker.side === 'hero') {
+      state.stats.dealt += dmg;
+      // Banner Charge: flank and ability hits each feed the rally meter.
+      let gain = 0;
+      if (forecast.flank > 0) gain += BANNER_GAIN.flank;
+      if (opts.ability) gain += BANNER_GAIN.ability;
+      if (gainBannerCharge(state, gain)) {
+        events.push({ type: 'label', unit: attacker, label: 'BANNER FULL — RALLY [R]!' });
+      }
+    }
     events.push({
       type: 'hit', attacker, defender, dmg, crit,
       flank: forecast.flank > 0, forecast,
@@ -43,7 +53,13 @@ export function resolveAttack(state, attacker, defender, options) {
     if (opts.onHit) opts.onHit(defender, events);
     if (defender.hp <= 0) {
       events.push({ type: 'defeated', unit: defender, label: 'DEFEATED!' });
-      if (defender.side === 'pirate') state.stats.defeated += 1;
+      if (defender.side === 'pirate') {
+        state.stats.defeated += 1;
+        if (attacker.side === 'hero'
+          && gainBannerCharge(state, BANNER_GAIN.kill)) {
+          events.push({ type: 'label', unit: attacker, label: 'BANNER FULL — RALLY [R]!' });
+        }
+      }
     }
   }
 
@@ -58,7 +74,14 @@ export function resolveAttack(state, attacker, defender, options) {
       });
       if (attacker.hp <= 0) {
         events.push({ type: 'defeated', unit: attacker, label: 'DEFEATED!' });
-        if (attacker.side === 'pirate') state.stats.defeated += 1;
+        if (attacker.side === 'pirate') {
+          state.stats.defeated += 1;
+          // A warden's counterattack kill feeds the banner too.
+          if (defender.side === 'hero'
+            && gainBannerCharge(state, BANNER_GAIN.kill)) {
+            events.push({ type: 'label', unit: defender, label: 'BANNER FULL — RALLY [R]!' });
+          }
+        }
       }
     } else {
       events.push({

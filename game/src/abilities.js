@@ -3,11 +3,12 @@
 import { tileAt, unitAt, inBounds, manhattan } from './gridBoard.js';
 import { isDeepWater } from './terrain.js';
 import { resolveAttack } from './combat.js';
+import { gainBannerCharge, BANNER_GAIN } from './bannerCharge.js';
 
 // Spearwarden: a hit pins the pirate in place for its next activation.
 export function pinEnemy(state, attacker, defender, rng) {
   return resolveAttack(state, attacker, defender, {
-    rng,
+    rng, ability: true,
     onHit: (target, events) => {
       if (target.hp > 0) {
         target.pinned = true;
@@ -19,13 +20,13 @@ export function pinEnemy(state, attacker, defender, rng) {
 
 // Reef Archer: the arcing volley ignores palm cover entirely.
 export function volleyOverCover(state, attacker, defender, rng) {
-  return resolveAttack(state, attacker, defender, { rng, ignoreCover: true });
+  return resolveAttack(state, attacker, defender, { rng, ignoreCover: true, ability: true });
 }
 
 // Tidecaller: a wave shoves the pirate one tile directly away. Deep
 // water deals 6 and leaves the pirate sunk, skipping its next turn.
 export function surgePushIntoWater(state, attacker, defender, rng) {
-  const events = resolveAttack(state, attacker, defender, { rng });
+  const events = resolveAttack(state, attacker, defender, { rng, ability: true });
   const hit = events.some((e) => e.type === 'hit');
   if (!hit || defender.hp <= 0) return events;
   const dx = Math.sign(defender.x - attacker.x);
@@ -48,7 +49,13 @@ export function surgePushIntoWater(state, attacker, defender, rng) {
     });
     if (defender.hp <= 0) {
       events.push({ type: 'defeated', unit: defender, label: 'DEFEATED!' });
-      if (defender.side === 'pirate') state.stats.defeated += 1;
+      if (defender.side === 'pirate') {
+        state.stats.defeated += 1;
+        if (attacker.side === 'hero'
+          && gainBannerCharge(state, BANNER_GAIN.kill)) {
+          events.push({ type: 'label', unit: attacker, label: 'BANNER FULL — RALLY [R]!' });
+        }
+      }
     }
   } else {
     events.push({ type: 'surge', unit: defender, from, label: 'PUSHED!' });
@@ -67,6 +74,9 @@ export function shieldWall(state, bulwark) {
     }
   }
   bulwark.shield = 4;
+  if (gainBannerCharge(state, BANNER_GAIN.ability)) {
+    events.push({ type: 'label', unit: bulwark, label: 'BANNER FULL — RALLY [R]!' });
+  }
   return events;
 }
 

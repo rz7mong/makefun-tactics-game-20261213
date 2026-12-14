@@ -1,12 +1,13 @@
-// Unit silhouettes drawn as bold flat vector shapes: coral wardens with
-// oversized class weapons against purple pirates. No image assets.
+// Unit silhouettes drawn as bold flat vector shapes: bright-coral
+// wardens with oversized class weapons against dark-purple pirates,
+// faction base discs and big status badges. No image assets.
 import { tileCenter } from './renderBoard.js';
 
 const INK = '#16324f';
-const CORAL = '#ff6b5e';
+const CORAL = '#ff5a47';
 const CORAL_DARK = '#d94a3f';
 const CREAM = '#fff3d6';
-const PURPLE = '#5b3a8e';
+const PURPLE = '#4a2c7a';
 const PURPLE_DARK = '#3d2566';
 const SKIN = '#f2b183';
 const GOLD = '#ffc93c';
@@ -49,7 +50,7 @@ function head(ctx, cx, cy, r, skin) {
 // One class silhouette centred at cx with feet on feetY, h pixels tall.
 export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
   const u = h / 100;
-  ctx.__lw = Math.max(4, 8.2 * u);
+  ctx.__lw = Math.max(2.5, 3.4 * u);
   const bob = time ? Math.sin(time * 2.4 + cx * 0.05) * 2.2 * u : 0;
   const top = feetY - h + bob;
 
@@ -66,9 +67,26 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
   const main = hero ? CORAL : PURPLE;
   const dark = hero ? CORAL_DARK : PURPLE_DARK;
 
-  // Legs and boots: cream for wardens, near-black for pirates, so each
-  // side reads as one colour block (coral+cream vs purple+black).
-  const legColor = hero ? CREAM : '#241533';
+  // Flowing faction cape behind the body: bright coral vs deep purple,
+  // the biggest single colour block on every unit.
+  shape(ctx, hero ? CORAL : PURPLE_DARK, () => {
+    ctx.moveTo(cx - 16 * u, top + 32 * u);
+    ctx.quadraticCurveTo(cx - 44 * u, top + 62 * u, cx - 38 * u, feetY - 4 * u);
+    ctx.quadraticCurveTo(cx - 20 * u, feetY - 14 * u, cx - 12 * u, feetY - 20 * u);
+    ctx.lineTo(cx - 10 * u, top + 36 * u);
+    ctx.closePath();
+  });
+  shape(ctx, hero ? CORAL : PURPLE_DARK, () => {
+    ctx.moveTo(cx + 16 * u, top + 32 * u);
+    ctx.quadraticCurveTo(cx + 44 * u, top + 62 * u, cx + 38 * u, feetY - 4 * u);
+    ctx.quadraticCurveTo(cx + 20 * u, feetY - 14 * u, cx + 12 * u, feetY - 20 * u);
+    ctx.lineTo(cx + 10 * u, top + 36 * u);
+    ctx.closePath();
+  });
+
+  // Legs and boots: coral trousers for wardens, near-black for pirates,
+  // so each side reads as one colour block top to toe.
+  const legColor = hero ? CORAL_DARK : '#241533';
   limb(ctx, cx - 9 * u, feetY - 26 * u, cx - 13 * u, feetY - 2 * u, 12 * u, legColor);
   limb(ctx, cx + 9 * u, feetY - 26 * u, cx + 14 * u, feetY - 2 * u, 12 * u, legColor);
   shape(ctx, INK, () => ctx.rect(cx - 22 * u, feetY - 7 * u, 17 * u, 7 * u));
@@ -93,6 +111,10 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
   ctx.fillRect(cx - 17 * u, top + 58 * u, 34 * u, 7 * u);
   shape(ctx, hero ? CREAM : GOLD, () => ctx.arc(cx, top + 46 * u, 7.5 * u, 0, 7));
 
+  // Big faction shoulder pads.
+  shape(ctx, hero ? CORAL : PURPLE_DARK, () => ctx.ellipse(cx - 21 * u, top + 38 * u, 13 * u, 10 * u, -0.4, 0, 7));
+  shape(ctx, hero ? CORAL : PURPLE_DARK, () => ctx.ellipse(cx + 21 * u, top + 38 * u, 13 * u, 10 * u, 0.4, 0, 7));
+
   // Arms.
   limb(ctx, cx - 18 * u, top + 40 * u, cx - 30 * u, top + 62 * u, 10 * u, main);
   limb(ctx, cx + 18 * u, top + 40 * u, cx + 30 * u, top + 60 * u, 10 * u, main);
@@ -103,7 +125,7 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
 
   if (kind === 'spear') {
     // Coral crest helmet, round shield, very tall spear.
-    shape(ctx, CORAL_DARK, () => ctx.arc(cx, top + 16 * u, 15.5 * u, Math.PI, 0));
+    shape(ctx, CORAL, () => ctx.arc(cx, top + 16 * u, 15.5 * u, Math.PI, 0));
     shape(ctx, GOLD, () => {
       ctx.moveTo(cx - 4 * u, top + 2 * u);
       ctx.quadraticCurveTo(cx + 16 * u, top - 12 * u, cx + 22 * u, top + 4 * u);
@@ -122,7 +144,7 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
     });
   } else if (kind === 'archer') {
     // Hood plus a giant bow arcing over the head.
-    shape(ctx, CORAL_DARK, () => ctx.arc(cx, top + 15 * u, 16.5 * u, Math.PI * 0.95, Math.PI * 2.05));
+    shape(ctx, CORAL, () => ctx.arc(cx, top + 15 * u, 16.5 * u, Math.PI * 0.95, Math.PI * 2.05));
     shape(ctx, CORAL, () => {
       ctx.moveTo(cx - 15 * u, top + 22 * u);
       ctx.lineTo(cx + 15 * u, top + 22 * u);
@@ -130,7 +152,7 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
       ctx.closePath();
     });
     ctx.strokeStyle = '#7c4a21';
-    ctx.lineWidth = 9.5 * u;
+    ctx.lineWidth = 7 * u;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.arc(cx + 4 * u, top + 24 * u, 58 * u, Math.PI * 0.6, Math.PI * 1.74);
@@ -233,6 +255,19 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
 
 function drawBulwark(ctx, cx, feetY, u, bob) {
   const top = feetY - 100 * u + bob;
+  // Coral cape spilling out behind the shell.
+  shape(ctx, CORAL, () => {
+    ctx.moveTo(cx - 26 * u, top + 34 * u);
+    ctx.quadraticCurveTo(cx - 56 * u, top + 66 * u, cx - 48 * u, feetY - 2 * u);
+    ctx.quadraticCurveTo(cx - 30 * u, feetY - 12 * u, cx - 22 * u, feetY - 18 * u);
+    ctx.closePath();
+  });
+  shape(ctx, CORAL, () => {
+    ctx.moveTo(cx + 26 * u, top + 34 * u);
+    ctx.quadraticCurveTo(cx + 56 * u, top + 66 * u, cx + 48 * u, feetY - 2 * u);
+    ctx.quadraticCurveTo(cx + 30 * u, feetY - 12 * u, cx + 22 * u, feetY - 18 * u);
+    ctx.closePath();
+  });
   limb(ctx, cx - 14 * u, feetY - 20 * u, cx - 18 * u, feetY - 2 * u, 13 * u, CORAL_DARK);
   limb(ctx, cx + 14 * u, feetY - 20 * u, cx + 19 * u, feetY - 2 * u, 13 * u, CORAL_DARK);
   shape(ctx, INK, () => ctx.rect(cx - 28 * u, feetY - 8 * u, 20 * u, 8 * u));
@@ -248,10 +283,18 @@ function drawBulwark(ctx, cx, feetY, u, bob) {
     ctx.stroke();
   }
   ctx.strokeStyle = CORAL;
-  ctx.lineWidth = 8 * u;
+  ctx.lineWidth = 13 * u;
   ctx.beginPath();
   ctx.ellipse(cx, top + 58 * u, 40 * u, 44 * u, 0, 0, 7);
   ctx.stroke();
+  // Coral banner planted on the shell: the Bulwark carries the flag.
+  limb(ctx, cx + 30 * u, top + 34 * u, cx + 30 * u, top - 22 * u, 5 * u, '#8a5a33');
+  shape(ctx, CORAL, () => {
+    ctx.moveTo(cx + 30 * u, top - 22 * u);
+    ctx.quadraticCurveTo(cx + 48 * u, top - 26 * u, cx + 58 * u, top - 16 * u);
+    ctx.quadraticCurveTo(cx + 46 * u, top - 10 * u, cx + 30 * u, top - 8 * u);
+    ctx.closePath();
+  });
   head(ctx, cx, top + 14 * u, 15 * u);
   shape(ctx, CORAL, () => ctx.arc(cx, top + 10 * u, 16 * u, Math.PI, 0));
   shape(ctx, GOLD, () => ctx.arc(cx, top - 4 * u, 5 * u, 0, 7));
@@ -365,6 +408,15 @@ export function drawUnits(ctx, state, time) {
         ctx.stroke();
       }
     }
+    // Faction base disc: coral under every warden, purple under every
+    // pirate, so sides read instantly even in the smallest cell.
+    ctx.fillStyle = unit.side === 'hero' ? 'rgba(255,90,71,0.92)' : 'rgba(74,44,122,0.92)';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(c.x, feetY + 5, unit.kind === 'crab' ? 62 : 42, 14, 0, 0, 7);
+    ctx.fill();
+    ctx.stroke();
     const lungeX = unit.lunge ? unit.lunge * 16 : 0;
     ctx.save();
     if (unit.acted && state.screen === 'battle' && !isCurrent) ctx.globalAlpha = 0.82;
@@ -373,25 +425,31 @@ export function drawUnits(ctx, state, time) {
       state.frozen ? 0 : time);
     ctx.restore();
     drawHealthBar(ctx, unit, c.x, feetY - unitHeight(unit) - 24);
-    // Status badges: pinned anchor, sunk waves, shield.
-    ctx.font = 'bold 15px Verdana, Arial, sans-serif';
-    ctx.textAlign = 'center';
+    // Big status badges stacked above the HP bar: PINNED, SUNK,
+    // SHIELD +4 and the Captain's RALLY +2 aura on nearby pirates.
+    const captain = state.units.find((u) => u.kind === 'captain' && u.hp > 0);
+    const rallied = unit.side === 'pirate' && unit.kind !== 'captain' && captain
+      && Math.abs(unit.x - captain.x) + Math.abs(unit.y - captain.y) <= 2;
     const badges = [];
-    if (unit.pinned) badges.push(['PIN', '#ef476f']);
-    if (unit.sunk) badges.push(['SUNK', '#1d7fb8']);
-    if (unit.shield > 0) badges.push(['+4 DEF', '#2e7d4f']);
-    badges.forEach(([text, color], i) => {
-      const bx = c.x + 44;
-      const by = feetY - 52 - i * 22;
+    if (unit.pinned) badges.push(['PINNED', '#ef476f', '#ffffff']);
+    if (unit.sunk) badges.push(['SUNK', '#1d7fb8', '#ffffff']);
+    if (unit.shield > 0) badges.push(['SHIELD +4', '#2e7d4f', '#ffffff']);
+    if (rallied) badges.push(['RALLY +2', '#ffc93c', INK]);
+    ctx.font = 'bold 19px Verdana, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    badges.forEach(([text, color, ink], i) => {
+      const by = feetY - unitHeight(unit) - 44 - i * 31 - (unit.x % 2) * 17;
+      const w = ctx.measureText(text).width + 24;
       ctx.fillStyle = color;
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 3;
-      const w = ctx.measureText(text).width + 12;
+      ctx.lineWidth = 3.5;
+      const bx = c.x + (unit.x % 2 ? -16 : 16);
       ctx.beginPath();
-      ctx.roundRect(bx - w / 2, by - 10, w, 20, 9);
+      ctx.roundRect(bx - w / 2, by - 14, w, 28, 14);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = ink;
       ctx.fillText(text, bx, by + 1);
     });
   }
