@@ -40,8 +40,8 @@ export function stageCoverShot(state, helpers) {
   const pistoliers = state.units.filter((u) => u.kind === 'pistolier');
   place(archer, 5, 3, 20);
   place(tide, 4, 4, 16);
-  place(spear, 5, 6, 19);
-  place(bulwark, 6, 6, 27);
+  place(spear, 4, 6, 19);
+  place(bulwark, 6, 7, 27);
   place(crab, 7, 4, 26);
   place(raiders[0], 8, 3, 14);
   place(pistoliers[0], 8, 1, 18);
@@ -56,9 +56,11 @@ export function stageCoverShot(state, helpers) {
   raiders[0].pinned = true;
   spear.facing = { x: 1, y: 0 };
   bulwark.facing = { x: 1, y: 0 };
-  state.turn = 4;
+  state.turn = 6;
   state.bannerCharge = 100;
-  state.stats = { dealt: 38, defeated: 0 };
+  state.gold = 45;
+  state.enemyTotal = 7;
+  state.stats = { dealt: 38, defeated: 0, loot: 0 };
   state.queue = [archer, raiders[0], spear, pistoliers[0], tide, raiders[1],
     bulwark, raiders[2], pistoliers[1], raiders[3], crab].map((u) => u.id);
   state.queueIndex = 0;
@@ -107,7 +109,9 @@ export function stageBossShot(state, helpers) {
   bulwark.shield = 4;
   state.turn = 8;
   state.bannerCharge = 50;
-  state.stats = { dealt: 61, defeated: 3 };
+  state.gold = 55;
+  state.enemyTotal = 7;
+  state.stats = { dealt: 61, defeated: 3, loot: 55 };
   state.queue = [captain, archer, spear, crab, bulwark, raiders[0], tide]
     .map((u) => u.id);
   state.queueIndex = 0;
@@ -147,10 +151,12 @@ export function stageVictoryShot(state, helpers) {
   }
   state.turn = 11;
   state.bannerCharge = 50;
-  state.stats = { dealt: 96, defeated: 7 };
+  state.gold = 140;
+  state.enemyTotal = 7;
+  state.stats = { dealt: 96, defeated: 7, loot: 140 };
   state.victoryStats = {
     stars: 2, turns: 11, standing: 3, defeated: 7, dealt: 96,
-    gold: 120, nextName: "Captain's Reef",
+    gold: 190, nextName: "Captain's Reef",
   };
   state.queue = [spear, tide, bulwark].map((u) => u.id);
   state.queueIndex = 0;

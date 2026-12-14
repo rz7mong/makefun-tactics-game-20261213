@@ -15,6 +15,9 @@ and COUNTER before you commit. Misses always explain themselves
 
 - Click a warden's blue tile to move, then ATTACK, use an ability, or WAIT.
 - Click a pirate in the red tiles to aim; check the forecast, then confirm.
+- Watch the tide: every 3rd turn is HIGH TIDE and the Reef Archer
+  reaches 1 tile farther (range 2-4). Defeated pirates drop gold loot
+  by class (Raider 15, Pistolier 20, Cannon Crab 40, Captain 60).
 - Fill the Banner Charge meter with flank hits, ability hits and kills;
   at 100% press RALLY (or the R key) to heal every warden +4 HP and
   clear PINNED / SUNK.

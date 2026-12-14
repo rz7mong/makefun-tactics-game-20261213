@@ -46,7 +46,7 @@ const state = {
   forecast: null, floaters: [], effects: [], buttons: [], timers: [],
   anim: null, cursor: { x: 1, y: 4 }, stats: { dealt: 0, defeated: 0 },
   victoryStats: null, victoryRail: false, hasTarget: false, moved: false,
-  bannerCharge: 0,
+  bannerCharge: 0, gold: 0, enemyTotal: 0,
   frozen: false, auto: params.get('test') === 'auto',
   rng: params.has('seed') ? seededRng(Number(params.get('seed'))) : Math.random,
   time: 0,
@@ -59,7 +59,9 @@ export function startMap(index) {
   state.units = makeHeroes(state.map.heroes).concat(makePirates(state.map.enemies));
   state.turn = 1;
   state.bannerCharge = 0;
-  state.stats = { dealt: 0, defeated: 0 };
+  state.gold = 0;
+  state.enemyTotal = state.map.enemies.length;
+  state.stats = { dealt: 0, defeated: 0, loot: 0 };
   state.floaters = [];
   state.effects = [];
   state.timers = [];
@@ -159,7 +161,7 @@ function finishMap() {
     standing: standingNow,
     defeated: state.stats.defeated,
     dealt: state.stats.dealt,
-    gold: won ? state.stats.defeated * 10 + standingNow * 10 + 20 : 0,
+    gold: won ? (state.gold || 0) + standingNow * 10 + 20 : (state.gold || 0),
     nextName: state.mapIndex < MAPS.length - 1 ? MAPS[state.mapIndex + 1].name : null,
   };
   state.screen = won ? 'victory' : 'defeat';

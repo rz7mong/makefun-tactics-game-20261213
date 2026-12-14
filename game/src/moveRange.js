@@ -2,6 +2,7 @@
 // Manhattan rings for the red attack field.
 import { COLS, ROWS, neighborsOf, tileAt, tileKey, manhattan, unitAt } from './gridBoard.js';
 import { moveCostOf, isPassable, isCliff } from './terrain.js';
+import { tideRangeBonus } from './tideLoot.js';
 
 // Every tile the unit can end its move on, with cost and the path taken.
 export function reachableTiles(state, unit) {
@@ -36,7 +37,8 @@ export function reachableTiles(state, unit) {
 export function attackRangeTiles(state, unit, from) {
   const origin = from || unit;
   const tile = tileAt(state.grid, origin.x, origin.y);
-  const maxRange = unit.rangeMax + (tile && isCliff(tile) ? 1 : 0);
+  const maxRange = unit.rangeMax + (tile && isCliff(tile) ? 1 : 0)
+    + tideRangeBonus(state, unit);
   const tiles = new Set();
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
@@ -49,7 +51,8 @@ export function attackRangeTiles(state, unit, from) {
 
 export function maxRangeFrom(state, unit, from) {
   const tile = tileAt(state.grid, from.x, from.y);
-  return unit.rangeMax + (tile && isCliff(tile) ? 1 : 0);
+  return unit.rangeMax + (tile && isCliff(tile) ? 1 : 0)
+    + tideRangeBonus(state, unit);
 }
 
 export function canAttackFrom(state, unit, from, target) {

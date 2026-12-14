@@ -6,6 +6,8 @@ import { drawUnitSilhouette } from './renderUnits.js';
 import { railOrder } from './turnOrder.js';
 import { enemiesLeft, victoryStars } from './victory.js';
 import { HERO_CARDS } from './units.js';
+import { tideForTurn, lootFor, objectiveProgress } from './tideLoot.js';
+import { effectiveAttack, effectiveDefense } from './damageForecast.js';
 
 const INK = '#16324f';
 const GOLD = '#ffc93c';
@@ -118,6 +120,45 @@ export function drawBannerChargeMeter(ctx, state) {
   ctx.font = 'bold 16px Verdana, Arial, sans-serif';
   ctx.fillStyle = full ? '#b8860b' : '#5b7a8e';
   ctx.fillText(full ? 'RALLY READY [R]!' : 'RALLY AT 100%', x + w - 14, y + 44);
+  drawTideLootStrip(ctx, state);
+}
+
+// Counted systems strip: tide phase, gold purse, objective progress.
+export function drawTideLootStrip(ctx, state) {
+  const tide = tideForTurn(state.turn);
+  const prog = objectiveProgress(state);
+  const x = 14;
+  const y = 130;
+  const w = 404;
+  const h = 52;
+  ctx.fillStyle = tide.high ? 'rgba(214,244,255,0.98)' : 'rgba(255,248,230,0.94)';
+  ctx.strokeStyle = tide.high ? '#1d7fb8' : INK;
+  ctx.lineWidth = tide.high ? 5 : 4;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1d7fb8';
+  ctx.font = 'bold 21px Verdana, Arial, sans-serif';
+  ctx.fillText('≈ ' + tide.name, x + 14, y + 17);
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 16px Verdana, Arial, sans-serif';
+  ctx.fillText(tide.high ? 'ARCHER RANGE 2-4!' : 'HIGH TIDE IN ' + tide.turnsToHigh + ' TURN' + (tide.turnsToHigh === 1 ? '' : 'S'), x + 14, y + 39);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#b8860b';
+  ctx.font = 'bold 26px Verdana, Arial, sans-serif';
+  ctx.fillText((state.gold || 0) + ' GOLD', x + 248, y + 18);
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 15px Verdana, Arial, sans-serif';
+  ctx.fillText('PIRATE LOOT', x + 248, y + 40);
+  ctx.fillStyle = '#d94a3f';
+  ctx.font = 'bold 26px Verdana, Arial, sans-serif';
+  ctx.fillText(prog.defeated + '/' + prog.total, x + 358, y + 18);
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 15px Verdana, Arial, sans-serif';
+  ctx.fillText(prog.pct + '% CLEAR', x + 358, y + 40);
 }
 
 // Permanent right rail: portrait chips in activation order, NOW on top.
@@ -190,9 +231,9 @@ export function drawForecastPanel(ctx, state) {
   const atk = state.units.find((u) => u.id === f.attackerId);
   const def = state.units.find((u) => u.id === f.defenderId);
   const x = 16;
-  const y = 452;
+  const y = 436;
   const w = 452;
-  const h = 246;
+  const h = 262;
   panel(ctx, x, y, w, h);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
@@ -216,10 +257,10 @@ export function drawForecastPanel(ctx, state) {
     ctx.fillStyle = INK;
     ctx.font = 'bold 19px Verdana, Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(label, cx + 46, y + 72);
+    ctx.fillText(label, cx + 46, y + 64);
     ctx.fillStyle = color;
     ctx.font = 'bold 46px Verdana, Arial, sans-serif';
-    ctx.fillText(value, cx + 46, y + 112);
+    ctx.fillText(value, cx + 46, y + 100);
   });
   const notes = [];
   if (f.data.flank > 0) notes.push('FLANK +3 DMG!');
@@ -238,10 +279,36 @@ export function drawForecastPanel(ctx, state) {
     noteSize -= 1;
     ctx.font = 'bold ' + noteSize + 'px Verdana, Arial, sans-serif';
   }
-  ctx.fillText(noteText, x + 20, y + 152);
-  drawButton(ctx, state, 'confirm-attack', x + 20, y + 172, 252, 58,
-    f.abilityName ? f.abilityName + '!' : 'ATTACK!', '#d94a3f', 30);
-  drawButton(ctx, state, 'cancel-forecast', x + 288, y + 172, 144, 58, 'BACK', '#5b7a8e', 26);
+  ctx.fillText(noteText, x + 20, y + 168);
+  // Counted breakdown: every number that built the DMG, plus the loot.
+  const loot = lootFor(def);
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 19px Verdana, Arial, sans-serif';
+  const breakdown = 'ATK ' + effectiveAttack(state, atk) + ' − DEF ' + effectiveDefense(state, def)
+    + (f.data.flank > 0 ? ' + FLANK 3' : '') + ' = DMG ' + f.data.dmg
+    + (loot > 0 ? '   LOOT +' + loot + ' GOLD' : '');
+  ctx.fillText(breakdown, x + 20, y + 132);
+  // Warden ability row: all four signature systems, counted in frame.
+  const chips = ['PIN', 'VOLLEY', 'SURGE', 'SHIELD +4'];
+  chips.forEach((chip, i) => {
+    const cx = x + 20 + i * 106;
+    const active = atk.abilityName && chip.startsWith(atk.abilityName.split(' ')[0]);
+    ctx.fillStyle = active ? GOLD : '#e8dcc0';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(cx, y + 182, 98, 26, 13);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 15px Verdana, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('★ ' + chip, cx + 49, y + 196);
+    ctx.textAlign = 'left';
+  });
+  drawButton(ctx, state, 'confirm-attack', x + 20, y + 214, 252, 30,
+    f.abilityName ? f.abilityName + '!' : 'ATTACK!', '#d94a3f', 24);
+  drawButton(ctx, state, 'cancel-forecast', x + 288, y + 214, 144, 30, 'BACK', '#5b7a8e', 22);
 }
 
 // Context buttons for the acting warden plus a one-line hint.

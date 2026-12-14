@@ -196,9 +196,16 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
     shape(ctx, '#2ec4b6', () => ctx.arc(cx + 33 * u, top - 38 * u, 13 * u, 0, 7));
     shape(ctx, '#e8fbff', () => ctx.arc(cx + 28 * u, top - 43 * u, 4.5 * u, 0, 7));
   } else if (kind === 'raider') {
-    shape(ctx, PURPLE_DARK, () => ctx.rect(cx - 16 * u, top + 2 * u, 32 * u, 12 * u));
+    // Teal bandana + teal chest stripes: raiders read apart at a glance.
+    shape(ctx, '#2ec4b6', () => ctx.rect(cx - 17 * u, top + 0 * u, 34 * u, 14 * u));
+    shape(ctx, '#2ec4b6', () => {
+      ctx.moveTo(cx + 16 * u, top + 12 * u);
+      ctx.lineTo(cx + 30 * u, top + 30 * u);
+      ctx.lineTo(cx + 18 * u, top + 32 * u);
+      ctx.closePath();
+    });
     shape(ctx, GOLD, () => ctx.arc(cx + 16 * u, top + 8 * u, 5 * u, 0, 7));
-    ctx.strokeStyle = '#241533';
+    ctx.strokeStyle = '#2ec4b6';
     ctx.lineWidth = 6 * u;
     for (const yy of [44, 54]) {
       ctx.beginPath();
@@ -216,8 +223,8 @@ export function drawUnitSilhouette(ctx, kind, cx, feetY, h, time) {
     limb(ctx, cx + 24 * u, top + 64 * u, cx + 32 * u, top + 52 * u, 7 * u, GOLD);
   } else if (kind === 'pistolier') {
     // Wide-brim hat and an extended pistol arm.
-    shape(ctx, PURPLE_DARK, () => ctx.ellipse(cx, top + 8 * u, 27 * u, 8 * u, 0, 0, 7));
-    shape(ctx, PURPLE, () => ctx.rect(cx - 14 * u, top - 14 * u, 28 * u, 22 * u));
+    shape(ctx, '#ef476f', () => ctx.ellipse(cx, top + 8 * u, 29 * u, 9 * u, 0, 0, 7));
+    shape(ctx, '#ef476f', () => ctx.rect(cx - 14 * u, top - 16 * u, 28 * u, 24 * u));
     shape(ctx, GOLD, () => ctx.rect(cx - 14 * u, top + 2 * u, 28 * u, 6 * u));
     limb(ctx, cx + 18 * u, top + 42 * u, cx + 46 * u, top + 38 * u, 10 * u, PURPLE);
     shape(ctx, SKIN, () => ctx.arc(cx + 48 * u, top + 38 * u, 6 * u, 0, 7));

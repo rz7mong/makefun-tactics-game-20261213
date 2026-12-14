@@ -2,6 +2,7 @@
 // label can always say why the shot went wide.
 import { forecastDamage } from './damageForecast.js';
 import { gainBannerCharge, BANNER_GAIN } from './bannerCharge.js';
+import { awardLoot } from './tideLoot.js';
 
 // Why a roll missed, in the words the player sees.
 export function explainMiss(forecast, roll) {
@@ -55,6 +56,8 @@ export function resolveAttack(state, attacker, defender, options) {
       events.push({ type: 'defeated', unit: defender, label: 'DEFEATED!' });
       if (defender.side === 'pirate') {
         state.stats.defeated += 1;
+        const loot = awardLoot(state, defender);
+        if (loot > 0) events.push({ type: 'label', unit: defender, label: 'LOOT +' + loot + ' GOLD' });
         if (attacker.side === 'hero'
           && gainBannerCharge(state, BANNER_GAIN.kill)) {
           events.push({ type: 'label', unit: attacker, label: 'BANNER FULL — RALLY [R]!' });
@@ -76,6 +79,8 @@ export function resolveAttack(state, attacker, defender, options) {
         events.push({ type: 'defeated', unit: attacker, label: 'DEFEATED!' });
         if (attacker.side === 'pirate') {
           state.stats.defeated += 1;
+          const loot = awardLoot(state, attacker);
+          if (loot > 0) events.push({ type: 'label', unit: attacker, label: 'LOOT +' + loot + ' GOLD' });
           // A warden's counterattack kill feeds the banner too.
           if (defender.side === 'hero'
             && gainBannerCharge(state, BANNER_GAIN.kill)) {

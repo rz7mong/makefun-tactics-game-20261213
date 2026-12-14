@@ -4,6 +4,7 @@ import { tileAt, unitAt, inBounds, manhattan } from './gridBoard.js';
 import { isDeepWater } from './terrain.js';
 import { resolveAttack } from './combat.js';
 import { gainBannerCharge, BANNER_GAIN } from './bannerCharge.js';
+import { awardLoot } from './tideLoot.js';
 
 // Spearwarden: a hit pins the pirate in place for its next activation.
 export function pinEnemy(state, attacker, defender, rng) {
@@ -51,6 +52,8 @@ export function surgePushIntoWater(state, attacker, defender, rng) {
       events.push({ type: 'defeated', unit: defender, label: 'DEFEATED!' });
       if (defender.side === 'pirate') {
         state.stats.defeated += 1;
+        const loot = awardLoot(state, defender);
+        if (loot > 0) events.push({ type: 'label', unit: defender, label: 'LOOT +' + loot + ' GOLD' });
         if (attacker.side === 'hero'
           && gainBannerCharge(state, BANNER_GAIN.kill)) {
           events.push({ type: 'label', unit: attacker, label: 'BANNER FULL — RALLY [R]!' });
